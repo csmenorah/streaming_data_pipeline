@@ -1,0 +1,13 @@
+[project]
+name = "streaming-data-pipeline"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = [
+    "kafka-python-ng>=2.2.2",
+    "faker>=24.0.0",
+    "pyspark>=3.5.1",
+    "delta-spark>=3.1.0",
+    "python-dotenv>=1.0.1",
+]
