@@ -21,18 +21,6 @@ services:
       CLUSTER_ID: "MkU3OEVBNTcwNTJENDM2Qk"
 
   # --- Kafka Web UI ---
-  # console:
-  #   image: docker.redpanda.com/redpandadata/console:v2.4.3
-  #   container_name: kafka-console
-  #   entrypoint: /bin/sh -c "echo '$$CONSOLE_CONFIG_FILE' > /tmp/config.yml; /app/console"
-  #   environment:
-  #     CONSOLE_CONFIG_FILE: |
-  #       kafka:
-  #         brokers: ["kafka:29092"]
-  #   ports:
-  #     - "8080:8080"
-  #   depends_on:
-  #     - kafka
   console:
     image: docker.redpanda.com/redpandadata/console:v2.4.3
     container_name: kafka-console
