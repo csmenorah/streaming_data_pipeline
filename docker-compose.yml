@@ -102,6 +102,40 @@ services:
     networks:
       - streaming-net
 
+  # --- On-Demand Gold Layer Batch Aggregator (`docker compose run --rm spark-gold`) ---
+  spark-gold:
+    image: spark:latest
+    profiles:
+      - batch
+    depends_on:
+      - floci
+    env_file:
+      - .env
+    environment:
+      S3_ENDPOINT: "http://floci:4566"
+      HOME: "/tmp"
+    volumes:
+      - ./streaming:/opt/spark/work-dir/streaming
+      - ./storage/ivy_cache:/tmp/.ivy2
+    working_dir: /opt/spark/work-dir
+    entrypoint: ["/opt/spark/bin/spark-submit"]
+    command:
+      - "--master"
+      - "local[*]"
+      - "--conf"
+      - "spark.jars.ivy=/tmp/.ivy2"
+      - "--conf"
+      - "spark.sql.extensions=io.delta.sql.DeltaSparkSessionExtension"
+      - "--conf"
+      - "spark.sql.catalog.spark_catalog=org.apache.spark.sql.delta.catalog.DeltaCatalog"
+      - "--exclude-packages"
+      - "software.amazon.awssdk:bundle,org.apache.hadoop:hadoop-client-runtime,org.apache.hadoop:hadoop-client-api"
+      - "--packages"
+      - "io.delta:delta-spark_4.3_2.13:4.5.0,org.apache.hadoop:hadoop-aws:3.5.0,software.amazon.awssdk:s3:2.35.4,software.amazon.awssdk:s3-transfer-manager:2.35.4,software.amazon.awssdk:sts:2.35.4,software.amazon.awssdk:apache-client:2.35.4,software.amazon.awssdk:url-connection-client:2.35.4,software.amazon.awssdk:netty-nio-client:2.35.4"
+      - "/opt/spark/work-dir/streaming/gold_agg_batch.py"
+    networks:
+      - streaming-net
+
 networks:
   streaming-net:
     driver: bridge

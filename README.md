@@ -195,16 +195,9 @@ Press `Ctrl+C` at any time to flush pending messages and stop the producer clean
 - **Spark Driver Web UI (Active Micro-Batches & SQL Metrics):** `http://localhost:4040`
 
 ### 6. Run Gold Layer Batch Aggregations
-Once Silver records have been written to Floci, run the Gold batch aggregator inside the running `spark` container:
+Once Silver records have been written to Floci, run the on-demand Gold batch aggregator container:
 ```bash
-docker compose exec spark /opt/spark/bin/spark-submit \
-  --master local[*] \
-  --conf spark.jars.ivy=/tmp/.ivy2 \
-  --conf spark.sql.extensions=io.delta.sql.DeltaSparkSessionExtension \
-  --conf spark.sql.catalog.spark_catalog=org.apache.spark.sql.delta.catalog.DeltaCatalog \
-  --exclude-packages software.amazon.awssdk:bundle,org.apache.hadoop:hadoop-client-runtime,org.apache.hadoop:hadoop-client-api \
-  --packages io.delta:delta-spark_4.3_2.13:4.5.0,org.apache.hadoop:hadoop-aws:3.5.0,software.amazon.awssdk:s3:2.35.4,software.amazon.awssdk:s3-transfer-manager:2.35.4,software.amazon.awssdk:sts:2.35.4,software.amazon.awssdk:apache-client:2.35.4,software.amazon.awssdk:url-connection-client:2.35.4,software.amazon.awssdk:netty-nio-client:2.35.4 \
-  /opt/spark/work-dir/streaming/gold_agg_batch.py
+docker compose run --rm spark-gold
 ```
 
 ---
