@@ -19,6 +19,8 @@ services:
       KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
       KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
       CLUSTER_ID: "MkU3OEVBNTcwNTJENDM2Qk"
+    networks:
+      - streaming-net
 
   # --- Kafka Web UI ---
   console:
@@ -30,7 +32,9 @@ services:
       - "8080:8080"
     depends_on:
       - kafka
-  
+    networks:
+      - streaming-net
+
   # --- Floci Local AWS S3 Emulator ---
   floci:
     image: floci/floci:latest
@@ -39,3 +43,65 @@ services:
       - "4566:4566"
     volumes:
       - ./storage/floci_data:/app/data
+    networks:
+      - streaming-net
+
+  # --- Floci Web UI ---
+  floci-ui:
+    image: floci/floci-ui:0.7.0
+    container_name: floci-ui
+    ports:
+      - "4500:4500"
+    environment:
+      FLOCI_ENDPOINT: "http://floci:4566"
+    depends_on:
+      - floci
+    networks:
+      - streaming-net
+
+  # --- Apache Spark Structured Streaming Container ---
+  spark:
+    image: spark:latest
+    container_name: spark-streaming
+    depends_on:
+      - kafka
+      - floci
+    ports:
+      - "4040:4040" # Spark Driver Web UI
+    env_file:
+      - .env
+    environment:
+      # Point to internal Docker bridge network service hostnames instead of localhost
+      KAFKA_BOOTSTRAP_SERVERS: "kafka:29092"
+      S3_ENDPOINT: "http://floci:4566"
+      # Writable HOME for the non-root `spark` user so Ivy can download/cache Maven JARs
+      HOME: "/tmp"
+    volumes:
+      # Bind-mount the local streaming directory and a persistent Ivy cache into the Spark container
+      - ./streaming:/opt/spark/work-dir/streaming
+      - ./storage/ivy_cache:/tmp/.ivy2
+    working_dir: /opt/spark/work-dir
+    entrypoint: ["/opt/spark/bin/spark-submit"]
+    command:
+      - "--master"
+      - "local[*]"
+      - "--conf"
+      - "spark.jars.ivy=/tmp/.ivy2"
+      - "--conf"
+      - "spark.ui.port=4040"
+      - "--conf"
+      - "spark.sql.extensions=io.delta.sql.DeltaSparkSessionExtension"
+      - "--conf"
+      - "spark.sql.catalog.spark_catalog=org.apache.spark.sql.delta.catalog.DeltaCatalog"
+      - "--exclude-packages"
+      - "software.amazon.awssdk:bundle,org.apache.hadoop:hadoop-client-runtime,org.apache.hadoop:hadoop-client-api"
+      - "--packages"
+      - "org.apache.spark:spark-sql-kafka-0-10_2.13:4.3.0,io.delta:delta-spark_4.3_2.13:4.5.0,org.apache.hadoop:hadoop-aws:3.5.0,software.amazon.awssdk:s3:2.35.4,software.amazon.awssdk:s3-transfer-manager:2.35.4,software.amazon.awssdk:sts:2.35.4,software.amazon.awssdk:apache-client:2.35.4,software.amazon.awssdk:url-connection-client:2.35.4,software.amazon.awssdk:netty-nio-client:2.35.4"
+      - "/opt/spark/work-dir/streaming/spark_stream.py"
+    restart: on-failure
+    networks:
+      - streaming-net
+
+networks:
+  streaming-net:
+    driver: bridge
