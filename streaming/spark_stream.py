@@ -77,7 +77,7 @@ def create_spark_session() -> SparkSession:
         .config("spark.sql.extensions", "io.delta.sql.DeltaSparkSessionExtension")
         # Register Delta Lake as the default Spark SQL catalog implementation
         .config("spark.sql.catalog.spark_catalog", "org.apache.spark.sql.delta.catalog.DeltaCatalog")
-        # S3 / Floci / MinIO / LocalStack Configuration for the Hadoop 3.5 S3A (AWS SDK v2) connector
+        # S3 / Floci / LocalStack Configuration for the Hadoop 3.5 S3A (AWS SDK v2) connector
         .config("spark.hadoop.fs.s3a.endpoint", S3_ENDPOINT)  # Custom S3 endpoint URL
         .config("spark.hadoop.fs.s3a.endpoint.region", AWS_DEFAULT_REGION)  # Explicit region required by AWS SDK v2
         .config("spark.hadoop.fs.s3a.aws.credentials.provider", "org.apache.hadoop.fs.s3a.SimpleAWSCredentialsProvider")  # Use static access/secret key auth
