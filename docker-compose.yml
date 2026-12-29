@@ -48,7 +48,7 @@ services:
 
   # --- Floci Web UI ---
   floci-ui:
-    image: floci/floci-ui:0.7.0
+    image: floci/floci-ui:latest
     container_name: floci-ui
     ports:
       - "4500:4500"
@@ -74,19 +74,20 @@ services:
       # Point to internal Docker bridge network service hostnames instead of localhost
       KAFKA_BOOTSTRAP_SERVERS: "kafka:29092"
       S3_ENDPOINT: "http://floci:4566"
-      # Writable HOME for the non-root `spark` user so Ivy can download/cache Maven JARs
-      HOME: "/tmp"
+      # Writable HOME for the non-root `spark` user (UID 185) so Ivy can download/cache Maven JARs
+      HOME: "/opt/spark/work-dir"
     volumes:
-      # Bind-mount the local streaming directory and a persistent Ivy cache into the Spark container
+      # Named volume inherits spark:spark (UID 185) ownership from /opt/spark/work-dir in the image
+      - spark-ivy-cache:/opt/spark/work-dir
+      # Bind-mount the local streaming directory into the Spark container
       - ./streaming:/opt/spark/work-dir/streaming
-      - ./storage/ivy_cache:/tmp/.ivy2
     working_dir: /opt/spark/work-dir
     entrypoint: ["/opt/spark/bin/spark-submit"]
     command:
       - "--master"
       - "local[*]"
       - "--conf"
-      - "spark.jars.ivy=/tmp/.ivy2"
+      - "spark.jars.ivy=/opt/spark/work-dir/.ivy2"
       - "--conf"
       - "spark.ui.port=4040"
       - "--conf"
@@ -113,17 +114,17 @@ services:
       - .env
     environment:
       S3_ENDPOINT: "http://floci:4566"
-      HOME: "/tmp"
+      HOME: "/opt/spark/work-dir"
     volumes:
+      - spark-ivy-cache:/opt/spark/work-dir
       - ./streaming:/opt/spark/work-dir/streaming
-      - ./storage/ivy_cache:/tmp/.ivy2
     working_dir: /opt/spark/work-dir
     entrypoint: ["/opt/spark/bin/spark-submit"]
     command:
       - "--master"
       - "local[*]"
       - "--conf"
-      - "spark.jars.ivy=/tmp/.ivy2"
+      - "spark.jars.ivy=/opt/spark/work-dir/.ivy2"
       - "--conf"
       - "spark.sql.extensions=io.delta.sql.DeltaSparkSessionExtension"
       - "--conf"
@@ -135,6 +136,9 @@ services:
       - "/opt/spark/work-dir/streaming/gold_agg_batch.py"
     networks:
       - streaming-net
+
+volumes:
+  spark-ivy-cache:
 
 networks:
   streaming-net:
