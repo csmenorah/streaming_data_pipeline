@@ -24,7 +24,7 @@ services:
 
   # --- Kafka Web UI ---
   console:
-    image: docker.redpanda.com/redpandadata/console:v2.4.3
+    image: docker.redpanda.com/redpandadata/console:latest
     container_name: kafka-console
     environment:
       KAFKA_BROKERS: "kafka:29092"
